@@ -24,7 +24,7 @@ async def welcome_handler(client: Client, chat_member: ChatMemberUpdated):
         added_by = chat_member.from_user
         
         log_text = (
-            f"📥 <b>Bot Add Group Info</b>\n\n"
+            f"📥 <b>#Bot Add Group Info</b>\n\n"
             f"🏷 Name: {chat.title}\n"
             f"🆔 ID: <code>{chat.id}</code>\n"
             f"👤 ထည့်သွင်းပေးသူ: {added_by.first_name if added_by else 'Unknown'} (<code>{added_by.id if added_by else 'N/A'}</code>)"
