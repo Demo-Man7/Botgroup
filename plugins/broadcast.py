@@ -1,52 +1,35 @@
-import json
-import os
 import asyncio
 import logging
 from pyrogram import Client, filters, enums
 from pyrogram.types import Message, ChatMemberUpdated
 from pyrogram.errors import FloodWait
 from config import OWNER_ID
+from database import add_user, get_all_users, add_chat, remove_chat, get_all_chats
 
 logger = logging.getLogger(__name__)
 
-DATA_FILE = "users.json"
 _broadcast_lock = asyncio.Lock()  # တစ်ချိန်တည်း broadcast ၂ ခု မဖြစ်စေရန်
-
-
-def load_data():
-    if os.path.exists(DATA_FILE):
-        try:
-            with open(DATA_FILE, "r") as f:
-                return json.load(f)
-        except Exception:
-            return {"users": [], "chats": []}
-    return {"users": [], "chats": []}
-
-
-def save_data(data):
-    with open(DATA_FILE, "w") as f:
-        json.dump(data, f, indent=4)
 
 
 @Client.on_message(filters.command("start") & filters.private, group=10)
 async def save_user(client: Client, message: Message):
-    data = await asyncio.to_thread(load_data)
-    user_id = message.from_user.id
-    if user_id not in data["users"]:
-        data["users"].append(user_id)
-        await asyncio.to_thread(save_data, data)
+    if message.from_user:
+        await add_user(message.from_user.id)
 
 
 @Client.on_chat_member_updated(group=10)
 async def auto_save_chat(client: Client, chat_member: ChatMemberUpdated):
     new_m = getattr(chat_member, "new_chat_member", None) or getattr(chat_member, "new_member", None)
-    if new_m and new_m.user.id == client.me.id:
+    if not new_m or not new_m.user:
+        return
+
+    if new_m.user.id == client.me.id:
+        chat_id = chat_member.chat.id
         if new_m.status in [enums.ChatMemberStatus.MEMBER, enums.ChatMemberStatus.ADMINISTRATOR]:
-            data = await asyncio.to_thread(load_data)
-            chat_id = chat_member.chat.id
-            if chat_id not in data["chats"]:
-                data["chats"].append(chat_id)
-                await asyncio.to_thread(save_data, data)
+            is_admin = (new_m.status == enums.ChatMemberStatus.ADMINISTRATOR)
+            await add_chat(chat_id, is_admin=is_admin)
+        elif new_m.status in [enums.ChatMemberStatus.LEFT, enums.ChatMemberStatus.BANNED]:
+            await remove_chat(chat_id)
 
 
 # FloodWait ကို ကိုင်တွယ်ပြီး ပို့ပေးမည့် helper
@@ -77,10 +60,9 @@ async def broadcast_message(client: Client, message: Message):
         )
 
     async with _broadcast_lock:
-        data   = await asyncio.to_thread(load_data)
-        users  = data.get("users", [])
-        chats  = data.get("chats", [])
-        query  = message.reply_to_message
+        users = await get_all_users()
+        chats = await get_all_chats()
+        query = message.reply_to_message
 
         status = await message.reply_text("📤 Broadcast စတင်နေပါပြီ...")
 
