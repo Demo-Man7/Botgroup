@@ -15,7 +15,6 @@ async def start_command(client: Client, message: Message):
         f"🔗 Username: @{user.username if user.username else 'None'}"
     )
     
-    
     await log_event(client, log_text)
 
     text = (
