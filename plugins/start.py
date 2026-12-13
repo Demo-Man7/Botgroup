@@ -9,7 +9,7 @@ async def start_command(client: Client, message: Message):
     user = message.from_user
     
     log_text = (
-        f"🤖 **Bot Start info**\n\n"
+        f"🤖 **#Bot Start info**\n\n"
         f"👤 Name: {user.first_name}\n"
         f"🆔 ID: `{user.id}`\n"
         f"🔗 Username: @{user.username if user.username else 'None'}"
