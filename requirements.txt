@@ -1,3 +1,5 @@
-pyrofork
+Pyrofork
 tgcrypto
 pytz
+motor
+dnspython
